@@ -4,6 +4,6 @@
     android:supportsSwitchingToNextInputMethod="true">
     <subtype
         android:label="小鹤双拼"
-        android:mode="pinyin"
-        android:locale="zh_CN" />
+        android:imeSubtypeLocale="zh_CN"
+        android:imeSubtypeMode="keyboard" />
 </input-method>
