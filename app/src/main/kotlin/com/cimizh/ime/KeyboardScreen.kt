@@ -182,7 +182,7 @@ private fun RowScope.LetterKey(label: Char, weight: Float, onClick: () -> Unit) 
 }
 
 @Composable
-private fun ActionKey(
+private fun RowScope.ActionKey(
     label: String,
     weight: Float,
     active: Boolean = false,
