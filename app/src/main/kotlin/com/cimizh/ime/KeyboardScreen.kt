@@ -115,7 +115,7 @@ private fun SymbolPage(service: CimizhImeService) {
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         KeyButton("返回", weight = 1.5f) { service.toggleSymbols() }
-        KeyButton("空格", weight = 4.f) { service.onSpace() }
+        KeyButton("空格", weight = 4f) { service.onSpace() }
         KeyButton("⌫", weight = 1.3f) { service.onBackspace() }
         KeyButton("⏎", weight = 1.3f, accent = true) { service.sendKey(KeyEvent.KEYCODE_ENTER) }
     }
