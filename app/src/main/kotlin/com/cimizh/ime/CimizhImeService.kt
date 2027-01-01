@@ -9,12 +9,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 
+/** 键盘页面 */
+enum class Page { LETTERS, SYMBOLS }
+
 class CimizhImeService : InputMethodService() {
 
     private var dict: ImeDict? = null
     private val engine: ImeEngine by lazy { ImeEngine(dict!!) }
 
-    /** 当前输入串 */
+    /** 当前输入串（拼音或英文） */
     var input by mutableStateOf("")
         private set
     var candidates by mutableStateOf<List<Candidate>>(emptyList())
@@ -23,8 +26,10 @@ class CimizhImeService : InputMethodService() {
         private set
     var scheme by mutableStateOf(Scheme.SHUANGPIN)
         private set
+    var chinese by mutableStateOf(true)
+        private set
+    var page by mutableStateOf(Page.LETTERS)
     var shifted by mutableStateOf(false)
-    var symbols by mutableStateOf(false)
 
     override fun onCreate() {
         super.onCreate()
@@ -33,22 +38,25 @@ class CimizhImeService : InputMethodService() {
     }
 
     override fun onCreateInputView(): View {
-        val view = ComposeView(this).apply {
+        return ComposeView(this).apply {
             setContent {
                 ImeTheme {
                     KeyboardScreen(service = this@CimizhImeService)
                 }
             }
         }
-        return view
     }
 
     // ---- 按键 ----
 
     fun onKey(ch: Char) {
         if (input.length >= 48) return
-        input += ch
-        refresh()
+        if (chinese) {
+            input += ch
+            refresh()
+        } else {
+            currentInputConnection?.commitText(ch.toString(), 1)
+        }
     }
 
     fun onBackspace() {
@@ -57,6 +65,16 @@ class CimizhImeService : InputMethodService() {
             refresh()
         } else {
             sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+        }
+    }
+
+    fun onSpace() {
+        val first = candidates.firstOrNull()
+        if (chinese && first != null) {
+            pick(first)
+        } else {
+            if (input.isNotEmpty()) commitRaw()
+            currentInputConnection?.commitText(" ", 1)
         }
     }
 
@@ -71,11 +89,21 @@ class CimizhImeService : InputMethodService() {
         refresh()
     }
 
+    fun toggleLanguage() {
+        if (input.isNotEmpty()) commitRaw()
+        chinese = !chinese
+        refresh()
+    }
+
+    fun toggleSymbols() {
+        page = if (page == Page.LETTERS) Page.SYMBOLS else Page.LETTERS
+    }
+
     private fun refresh() {
-        if (input.isEmpty()) {
+        if (!chinese || input.isEmpty()) {
             candidates = emptyList()
             preedit = ""
-            currentInputConnection?.setComposingText("", 1)
+            if (input.isEmpty()) currentInputConnection?.setComposingText("", 1)
             return
         }
         val r = engine.candidates(input)
@@ -101,20 +129,28 @@ class CimizhImeService : InputMethodService() {
         input = ""
         candidates = emptyList()
         preedit = ""
+        ic.setComposingText("", 1)
+    }
+
+    /** 符号页直接上屏符号，中断正在组合的拼音 */
+    fun commitSymbol(ch: Char) {
+        val ic = currentInputConnection ?: return
+        if (input.isNotEmpty()) commitRaw()
+        ic.commitText(ch.toString(), 1)
     }
 
     fun sendKey(code: Int) {
         sendDownUpKeyEvents(code)
     }
 
-    /** 有候选就先上屏首候选，否则发送回车 */
+    /** 有候选项就先上屏首候选，否则发送回车 */
     fun pickOrSendEnter() {
         val first = candidates.firstOrNull()
-        if (first != null) {
+        if (chinese && first != null) {
             pick(first)
         } else {
             if (input.isNotEmpty()) commitRaw()
-            sendDownUpKeyEvents(android.view.KeyEvent.KEYCODE_ENTER)
+            sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
         }
     }
 
