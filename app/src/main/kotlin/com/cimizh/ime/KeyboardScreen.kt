@@ -32,8 +32,8 @@ private val ROW2 = "asdfghjkl".toList()
 private val ROW3 = "zxcvbnm".toList()
 
 private val SYMBOL_ROWS = listOf(
-    "，。？！：；、（）”.toList(),
-    "@#¥%&*+-=-".toList(),
+    "，。？！：；、（）「」".toList(),
+    "@#¥%&*+-=_~<>.".toList(),
     "1234567890".toList(),
 )
 
